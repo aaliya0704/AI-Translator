@@ -1,0 +1,17 @@
+# Environment variables
+.env
+
+# Virtual Environment
+.venv/
+
+# Python cache
+__pycache__/
+*.py[cod]  
+# *.py[cod] -> for Files ending in .pyc, .pyo, or .pyd
+
+# Logs
+logs/
+*.log
+
+# Testing
+.pytest_cache/
