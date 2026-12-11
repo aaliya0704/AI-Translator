@@ -4,6 +4,16 @@ from openai import (
 from src.config import get_api_key
 from src.logger import logger
 
+from openai import (
+    OpenAI,
+    APIConnectionError,  # The SDK cannot establish a connection or communicate successfully to the API server
+    APIStatusError, # Other unsuccessful HTTP status responses
+    AuthenticationError,  # API authentication fails
+    BadRequestError,  # The server rejects an invalid request
+    RateLimitError,  
+    OpenAIError  # General SDK error not already handled above
+)
+
 # creating the openai object by calling the OpenAI class contructor. We pass the API key in the constructor which creates an object (instance) of the OpenAI class -> then store that object in the client variable
 client = OpenAI(api_key=get_api_key())
 
@@ -52,18 +62,21 @@ def translate_text(text:str, target_language:str) -> str: # passing the english 
     logger.info("Translaiting Text into %s...", target_language)
 
     # sending the translation request to OpenAI:
-    response = client.responses.create( # client has responses resource -> responses resources -> has client() provided by the response API
-        model=MODEL, # Here we're giving the model two different pieces of information: instructions and input
-        instructions=( # instructions tells the model HOW to perform the task -> this tells the model how to workout the text and the translation process
-            f"You are a professional translator. "
-            f"Translate the users text into {target_language}. "
-            f"Preserve the original meaning, tone, and format. "
-            f"Return only the translated text."
+    # before sending the request always enclise it inside the try block to prevent the program crashout
+    try: # ecnclosing the request inside the try block so that if any error occurs during the request sending process, try block will raise an exception and oass the error to the except block to handle it.
 
-        ),
-        input=text, # input tells the model WHAT to work on -> this has the text which is to be translated into the target_language
-        max_output_tokens=500
-    )
+        response = client.responses.create( # client has responses resource -> responses resources -> has client() provided by the response API
+            model=MODEL, # Here we're giving the model two different pieces of information: instructions and input
+            instructions=( # instructions tells the model HOW to perform the task -> this tells the model how to workout the text and the translation process
+                f"You are a professional translator. "
+                f"Translate the users text into {target_language}. "
+                f"Preserve the original meaning, tone, and format. "
+                f"Return only the translated text."
+
+            ),
+            input=text, # input tells the model WHAT to work on -> this has the text which is to be translated into the target_language
+            max_output_tokens=500
+        )
     # here is what happened so far:
     # the responses resource provided by the client ha given our pythin application the access to the create()
     # python calls this create() with the model, input, instruction, and the no. of max tokens.
@@ -77,9 +90,52 @@ def translate_text(text:str, target_language:str) -> str: # passing the english 
     # we assign this response object to a "response" variable
 
 # This response object has many details related to the API, so now we extract only the translated output returned by the model:
-    translation = response.output_text.strip() # -> remove any empty spaces from the translated text and store it in a new "translation" variable
-    logger.info("Translation completed successfully.")
-    return translation # this is what finally is to be returned by the function translate_text() to whichever part of our Python application that called translate_text()
+        translation = response.output_text.strip() # -> remove any empty spaces from the translated text and store it in a new "translation" variable
+        logger.info("Translation completed successfully.")
+        return translation # this is what finally is to be returned by the function translate_text() to whichever part of our Python application that called translate_text()
+    # if no errors occur the try block is executed smoothly and no exception is raised, but in case of an exception we must handle it using several specific handlers.
+    # now we will address all the kinds of errors being raised by the try block, using the imports we made earlier:
+    except AuthenticationError as error:
+        # now we log this error
+        logger.error("OpenAI authentication failed: %s", error)
+        raise RuntimeError(
+            "Authentication failed. please check your API key"
+        ) from error
+
+    except RateLimitError as error:
+        logger.error("OpenAI rate limit or quote error: %s", error)
+        raise RuntimeError(
+            "API Rate limit or quota exceeded. Check your API usage "
+        ) from error
+
+    except APIConnectionError as error:
+        logger.error("Could not connect to OpenAI: %s", error)
+        raise RuntimeError(
+            "Unable to connect to OpenAI. Check your internet connection."
+        ) from error
+
+    except BadRequestError as error:
+        logger.error("Invalid API request: %s", error)
+        raise RuntimeError(
+            "The API rejected the request. PLease check the input"
+        ) from error
+    
+    except APIStatusError as error:
+        logger.error("OpenAI API returned HTTP %s", error.status_code, error)
+        raise RuntimeError(
+            f"OpenAI API request failed with status code "
+            f"{error.status_code}"
+        ) from error
+
+    except OpenAIError as error:
+        logger.error("Unexpected OpenAI SDK error: %s", error)
+        raise RuntimeError(
+            "An Unexpected OpenAI API error occured."
+        ) from error
+
+    # the reason why we put all specific exceptions handlers before the general OpenAIError handler is that the specific exception handlers can deal with known situations. If we put the general handler first, it could catch an exception before the specific handlers get a chance to handle their respective errors.
+
+
 if __name__ == "__main__": # this is where the program starts from  -> python has honoured translator.py as the main module, so this condition satisfies and the if block executes
     sample_text = "Good morning. How are you?" # as soon as  the program starts we display the sample text as the user is supposed to type Here, we create a variable called sample_text and assign an English sentence to it -> Its purpose is to provide sample input for testing our translation function.
 
