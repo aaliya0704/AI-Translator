@@ -1,6 +1,5 @@
-from openai import (
-    OpenAI,
-)  # importing the OpenAI class form the openai package, later we will create an object by calling the OpenAI class constructor
+
+# importing the OpenAI class form the openai package, later we will create an object by calling the OpenAI class constructor
 from src.config import get_api_key
 from src.logger import logger
 
@@ -44,11 +43,11 @@ def translate_text(text:str, target_language:str) -> str: # passing the english 
     # target_language is the language in which the user wants his text to be converted (one of the 3 languages)
     # 1. VALIDATING THE INPUT TEXT:
     if not isinstance(text, str) or not text.strip(): # if the input text is not a string or if the string is empty/has only white spaces -> returns  value error:
-        return ValueError("Please  provide valid text to translate")
+        raise ValueError("Please  provide valid text to translate")
 
     # 2. VALIDATING THE TARGET_LANGUAGE:
     if not isinstance(target_language, str): # if the target language is not a string
-        return ValueError("the target language must be a string")
+        raise ValueError("the target language must be a string")
 
     # the dictionary SUPPORTED_LANGUAGES contains a bunch of languages to choose from, so based on what language language the user wants we will retrieve that language using the specified key associated to that language value.
     # the target_langauge entered by the user may not be in a good form, so we remove any whitespaces (at the start and end of the target_language) and convert the resulting text to lowercase, so that it becomes compatible with each "key" of the dictionary, as the keys are written in lowercase -> now that we have a clean target_language text we pass it as a key to the geit() which retrieve its value from the dictionary -> storing that value back inside the target_language variable:
@@ -78,7 +77,7 @@ def translate_text(text:str, target_language:str) -> str: # passing the english 
             max_output_tokens=500
         )
     # here is what happened so far:
-    # the responses resource provided by the client ha given our pythin application the access to the create()
+    # the responses resource provided by the client has given our python application the access to the create()
     # python calls this create() with the model, input, instruction, and the no. of max tokens.
     # the create() prepares an API request to be send to the OpenAI server.
     # the python SDK handles the task of sending the API request to the OpenAI Server -> it sends it as an HTTP request to the Server.
@@ -98,12 +97,14 @@ def translate_text(text:str, target_language:str) -> str: # passing the english 
     except AuthenticationError as error:
         # now we log this error
         logger.error("OpenAI authentication failed: %s", error)
-        raise RuntimeError(
+        # this catches an AuthenticationError and raises a RuntimeError instead.
+        raise RuntimeError( # the error is converted into a RuntimeError
             "Authentication failed. please check your API key"
         ) from error
 
     except RateLimitError as error:
         logger.error("OpenAI rate limit or quote error: %s", error)
+        # catches an RateLimitError and raises a RuntimeError instead.
         raise RuntimeError(
             "API Rate limit or quota exceeded. Check your API usage "
         ) from error
@@ -121,7 +122,7 @@ def translate_text(text:str, target_language:str) -> str: # passing the english 
         ) from error
     
     except APIStatusError as error:
-        logger.error("OpenAI API returned HTTP %s", error.status_code, error)
+        logger.error("OpenAI API returned HTTP %s: %s", error.status_code, error)
         raise RuntimeError(
             f"OpenAI API request failed with status code "
             f"{error.status_code}"

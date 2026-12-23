@@ -2,6 +2,7 @@
 .env
 
 # Virtual Environment
+venv/
 .venv/
 
 # Python cache
