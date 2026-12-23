@@ -321,10 +321,6 @@ def test_supported_languages(target_language, expected_language):
     call_arguments = mock_create.call_args.kwargs
     assert expected_language in call_arguments["instructions"]
 
-
-
-
-
 # understanding requests and responses :
 # when our app wants to translate English into French -> the app will send HTTP request to the OpenAI API server.
 # server receives the request -> processes the request.
