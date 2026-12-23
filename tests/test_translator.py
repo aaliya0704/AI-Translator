@@ -293,7 +293,34 @@ def test_language_normalization():
         # we we are retrieving the value of the instructions key
         assert "French" in call_arguments["instructions"] # this checks if the French is mentioned in the instructions.
 
-        
+        # TEST 14 -> TESTING FOR GERMAN AND SPANISH:
+@pytest.mark.parametrize( # @ indicates that pytest.mark.parametrize is a python decorator
+                # thi decorator is used to modify the behavior fo the function defined below it
+
+                # we are passing 2 argumenst in this decorator:
+                # 1 -> "target_language, expected_language"
+                # 2 -> ("Spanish"......"German")
+    "target_language, expected_language", # pytest will provide these parameters to the associated test function
+    [
+        ("Spanish", "Spanish"),
+        ("German", "German"),
+    ]
+)
+def test_supported_languages(target_language, expected_language):
+    mock_response=MagicMock()
+    mock_response.output_text = "Translated text"
+
+    with patch(
+        "src.translator.client.responses.create",
+        return_value=mock_response
+    ) as mock_create:
+                
+        result=translate_text("Good morning", target_language)
+    assert result == "Translated text"
+    mock_create.assert_called_once()
+    call_arguments = mock_create.call_args.kwargs
+    assert expected_language in call_arguments["instructions"]
+
 
 
 
